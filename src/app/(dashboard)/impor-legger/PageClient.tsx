@@ -42,6 +42,9 @@ export default function PageClient() {
       <p>Nama madrasah akun harus sama dengan Data Madrasah. Ikatan tidak memindahkan atau mengubah nilai existing.</p>
       <label className="block"><input type="checkbox" checked={ownerConsent} onChange={e => setOwnerConsent(e.target.checked)} /> Saya memastikan semua data akademik pada browser ini milik akun dan madrasah saya.</label>
       <button className="btn-primary" disabled={!ownerConsent} onClick={() => { try { bindImportOwnership(); setBound(true); setError(""); } catch (e) { setError((e as Error).message); } }}>Ikat akun & madrasah</button>
+      <div>
+        <Link href="/import-export" className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg border border-emerald-700 bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 sm:w-auto">Import/Export</Link>
+      </div>
     </section> : <>
       <section className="border rounded-xl bg-white p-4 space-y-3">
         <label className="block font-semibold">Berkas Legger XLSX <input aria-label="Berkas Legger XLSX" type="file" accept=".xlsx" disabled={reading} className="block mt-2" onChange={e => { void readFile(e.target.files?.[0]); e.target.value = ""; }} /></label>
