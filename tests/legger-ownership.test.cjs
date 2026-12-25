@@ -1,0 +1,20 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const ts = require('typescript');
+const Module = require('node:module');
+const file = require('node:path').resolve('src/lib/legger-store.ts');
+let user, madrasah, writes, values;
+const storage = new Map();
+global.localStorage = {getItem: k => storage.get(k) || null, setItem: (k,v) => storage.set(k,v)};
+const mod = new Module(file,module); mod.filename=file; mod.paths=module.paths;
+const original=mod.require.bind(mod);
+mod.require=p=>p==='./auth'?{Auth:{current:()=>user}}:p==='./demo-store'?{isTrialLockedExternal:()=>false,demoStore:{getMadrasah:()=>madrasah,getSiswa:()=>[],getKelas:()=>[],getMapel:()=>[],getNilai:()=>values,setNilai:v=>{writes++;values=v;return true}}}:p==='./legger'?{planLegger:()=>({errors:[],additions:[{id:'synthetic'}]})}:original(p);
+mod._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText,file);
+const api=mod.exports;
+function reset(){storage.clear();user={id:'a',tier:'full',msd:' MA  Sintetis '};madrasah={id:'m',nama:'ma sintetis'};writes=0;values=[];}
+test('unbound preview and save blocked without academic writes',()=>{reset();assert.throws(()=>api.previewImport({}, {madrasahId:'m'}),/Kepemilikan/);assert.throws(()=>api.saveImport({}, {madrasahId:'m'},''));assert.equal(writes,0)});
+test('explicit valid binding normalizes whitespace/case and saves only after preview signature',()=>{reset();api.bindImportOwnership();assert.equal(api.hasImportOwnership(),true);assert.equal(writes,0);const plan=api.previewImport({}, {madrasahId:'m'});assert.equal(api.saveImport({}, {madrasahId:'m'},api.previewSignature(plan)),1);assert.equal(writes,1)});
+test('missing account msd (including admin), blank defaults and genuine mismatch rejected',()=>{for(const account of ['',null,'MA Lain']){reset();user={...user,role:'admin',msd:account};assert.throws(()=>api.bindImportOwnership(),/belum sesuai/);assert.equal(storage.size,0);assert.equal(writes,0)}reset();madrasah.nama='';assert.throws(()=>api.bindImportOwnership());assert.equal(writes,0)});
+test('existing binding revalidates names, account and madrasah on preview/save',()=>{for(const mutation of [()=>user.msd='MA Lain',()=>madrasah.nama='MA Lain',()=>user.id='other',()=>madrasah.id='other']){reset();api.bindImportOwnership();mutation();assert.throws(()=>api.previewImport({}, {madrasahId:'m'}));assert.throws(()=>api.saveImport({}, {madrasahId:'m'},''));assert.equal(writes,0)}});
+test('diagnostics preserve literal untrusted names, never silently overwrite identity',()=>{reset();user.msd='<img src=x onerror=alert(1)>';assert.equal(api.importOwnershipDiagnostics().accountName,user.msd);assert.throws(()=>api.bindImportOwnership());assert.equal(storage.size,0)});

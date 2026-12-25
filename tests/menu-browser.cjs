@@ -27,11 +27,13 @@ const base = process.env.QA_BASE || 'http://127.0.0.1:4179/raport-digital-kbc';
     }
     await headingOnScreen('Impor Excel RDM');
     assert.equal(await page.getByLabel('Berkas Legger XLSX').isVisible(), true);
-    assert.equal(await page.getByLabel('Berkas Legger XLSX').isDisabled(), true);
+    assert.equal(await page.getByLabel('Berkas Legger XLSX').isDisabled(), false);
     assert.equal(await page.getByRole('button', { name: 'Ikat akun & madrasah' }).isDisabled(), true);
     await page.screenshot({ path: `/tmp/kbc-excel-${viewport.width}.png` });
     await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
-    await page.locator('main').getByRole('link', { name: 'Backup/Pulihkan JSON', exact: true }).first().click();
+    assert.equal(await page.locator('main').getByRole('link', { name: 'Backup/Pulihkan JSON', exact: true }).count(), 0);
+    if (viewport.width < 1024) await page.getByRole('button', { name: 'Buka menu' }).click();
+    await page.locator('nav').getByRole('link', { name: 'Backup/Pulihkan JSON', exact: true }).click();
     await headingOnScreen('Backup/Pulihkan JSON');
     assert.equal(await page.getByRole('button', { name: 'Unduh Backup JSON' }).isVisible(), true);
     assert.equal(await page.locator('input[accept=".xlsx"]').count(), 0);
@@ -57,7 +59,7 @@ const base = process.env.QA_BASE || 'http://127.0.0.1:4179/raport-digital-kbc';
     assert.equal(await page.getByLabel('Berkas Legger XLSX').isEnabled(), true);
     assert.equal(await page.evaluate(() => localStorage.getItem('rdm_nilai')), before);
     assert.deepEqual(errors, []);
-    console.log(`PASS ${base} viewport=${viewport.width}: distinct routes/headings, heading on navigation, visible disabled Excel before bind, enabled after consent, JSON in Sistem, canceled restore no write, JSON download, no page errors`);
+    console.log(`PASS ${base} viewport=${viewport.width}: distinct routes/headings, heading on navigation, Excel enabled before bind, targeted mapping after consent, JSON in Sistem, canceled restore no write, JSON download, no page errors`);
     await context.close();
   }
   await browser.close();
