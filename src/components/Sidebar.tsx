@@ -48,7 +48,7 @@ const baseMenu: MenuItem[] = [
   { label: "Kelas / Rombel", href: "/kelas", icon: <Layers size={20} /> },
   { label: "Mata Pelajaran", href: "/mata-pelajaran", icon: <BookOpen size={20} /> },
   { label: "CP / TP / Materi", href: "/cp-tp", icon: <Target size={20} /> },
-  { label: "Impor Legger RDM", href: "/impor-legger", icon: <FileSpreadsheet size={19} /> },
+  { label: "Impor Excel RDM", href: "/impor-legger", icon: <FileSpreadsheet size={19} /> },
   { label: "Input Nilai", href: "/input-nilai", icon: <ClipboardList size={20} /> },
   { label: "Deskripsi Otomatis", href: "/deskripsi-otomatis", icon: <PenTool size={20} /> },
   { label: "Presensi", href: "/presensi", icon: <CalendarCheck size={20} /> },
@@ -57,7 +57,7 @@ const baseMenu: MenuItem[] = [
   { label: "Catatan Wali Kelas", href: "/catatan-wali-kelas", icon: <MessageSquare size={20} /> },
   { label: "Validasi Raport", href: "/validasi-rapor", icon: <ShieldCheck size={20} /> },
   { label: "Cetak Raport", href: "/cetak-raport", icon: <FileText size={20} /> },
-  { label: "Import/Export", href: "/import-export", icon: <FileSpreadsheet size={20} /> },
+  { label: "Backup/Pulihkan JSON", href: "/import-export", icon: <FileSpreadsheet size={20} /> },
   { label: "Pengaturan", href: "/pengaturan", icon: <Settings size={20} /> },
   { label: "Panduan Penggunaan", href: "/panduan", icon: <BookOpenCheck size={20} /> },
 ];

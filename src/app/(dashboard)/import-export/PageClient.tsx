@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { demoStore } from "@/lib/demo-store";
 import { Auth } from "@/lib/auth";
@@ -12,7 +13,7 @@ export default function ImportExportPage() {
   const handleExport = () => {
     const cur = Auth.current();
     if (cur && cur.tier === "trial") {
-      toast.error("Export Data hanya tersedia untuk akun FULL. Cetak Preview (Ctrl+P) tetap bisa dengan watermark TRIAL.");
+      toast.error("Unduh backup JSON hanya tersedia untuk akun FULL. Cetak Preview (Ctrl+P) tetap bisa dengan watermark TRIAL.");
       return;
     }
     const data = {
@@ -38,7 +39,7 @@ export default function ImportExportPage() {
     a.download = `raport-digital-export-${new Date().toISOString().split("T")[0]}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    toast.success("Data berhasil diexport!");
+    toast.success("Backup JSON berhasil diunduh!");
   };
 
   const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -50,6 +51,10 @@ export default function ImportExportPage() {
     reader.onload = (ev) => {
       try {
         const data = JSON.parse(ev.target?.result as string);
+        if (!window.confirm("Pulihkan backup JSON ini? Data lokal yang tercantum dalam berkas akan ditimpa. Pemulihan tidak memeriksa kepemilikan akun/madrasah dan tidak dapat dibatalkan. Pastikan berkas milik madrasah Anda dan unduh backup data saat ini terlebih dahulu.")) {
+          setImporting(false);
+          return;
+        }
         if (data.madrasah) demoStore.setMadrasah(data.madrasah);
         if (data.guru) demoStore.setGuru(data.guru);
         if (data.siswa) demoStore.setSiswa(data.siswa);
@@ -62,7 +67,7 @@ export default function ImportExportPage() {
         if (data.presensi) demoStore.setPresensi(data.presensi);
         if (data.ekskul) demoStore.setEkskul(data.ekskul);
         if (data.catatan) demoStore.setCatatan(data.catatan);
-        toast.success("Data berhasil diimport!");
+        toast.success("Backup JSON berhasil dipulihkan!");
       } catch {
         toast.error("File tidak valid. Pastikan format JSON yang benar.");
       }
@@ -74,7 +79,8 @@ export default function ImportExportPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-gray-900 mb-6">Import / Export Data</h1>
+      <h1 className="text-2xl font-bold text-gray-900 mb-2">Backup/Pulihkan JSON</h1>
+      <p className="text-sm text-gray-600 mb-6">Cadangkan atau pulihkan data lokal browser menggunakan berkas .json dari aplikasi ini. Untuk memasukkan nilai dari Excel, gunakan <Link href="/impor-legger" className="underline font-medium">Impor Excel RDM</Link>.</p>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Export */}
@@ -84,15 +90,15 @@ export default function ImportExportPage() {
               <Download size={20} className="text-green-600" />
             </div>
             <div>
-              <h2 className="font-bold text-gray-900">Export Data</h2>
-              <p className="text-sm text-gray-500">Download semua data dalam format JSON</p>
+              <h2 className="font-bold text-gray-900">Backup data lokal</h2>
+              <p className="text-sm text-gray-500">Unduh cadangan data dalam format JSON</p>
             </div>
           </div>
           <p className="text-sm text-gray-600 mb-4">
-            Export akan mengunduh semua data termasuk: madrasah, guru, siswa, kelas, mata pelajaran, CP/TP, nilai, deskripsi, presensi, ekstrakurikuler, dan catatan wali kelas.
+            Backup ini mencakup: madrasah, guru, siswa, kelas, mata pelajaran, CP/TP, nilai, deskripsi, presensi, ekstrakurikuler, dan catatan wali kelas.
           </p>
           <button onClick={handleExport} className="flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
-            <Download size={16} /> Export Semua Data
+            <Download size={16} /> Unduh Backup JSON
           </button>
         </div>
 
@@ -103,16 +109,16 @@ export default function ImportExportPage() {
               <Upload size={20} className="text-blue-600" />
             </div>
             <div>
-              <h2 className="font-bold text-gray-900">Import Data</h2>
-              <p className="text-sm text-gray-500">Upload file JSON untuk restore data</p>
+              <h2 className="font-bold text-gray-900">Pulihkan backup JSON</h2>
+              <p className="text-sm text-gray-500">Pilih cadangan .json yang dibuat aplikasi ini</p>
             </div>
           </div>
           <p className="text-sm text-gray-600 mb-4">
-            Import akan menimpa semua data yang ada dengan data dari file. Pastikan file yang diupload adalah hasil export dari aplikasi ini.
+            Pemulihan menimpa data lokal yang tercantum dalam berkas, bukan menggabungkan nilai Excel. Kepemilikan akun/madrasah tidak diperiksa oleh fitur ini. Pastikan backup milik madrasah Anda; unduh backup saat ini sebelum melanjutkan.
           </p>
           <label className={`flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer inline-flex ${importing ? "opacity-50" : ""}`}>
-            <Upload size={16} /> {importing ? "Mengimport..." : "Pilih File JSON"}
-            <input type="file" accept=".json" onChange={handleImport} className="hidden" disabled={importing} />
+            <Upload size={16} /> {importing ? "Memulihkan..." : "Pilih Backup JSON"}
+            <input aria-label="Pilih Backup JSON" type="file" accept=".json" onChange={handleImport} className="hidden" disabled={importing} />
           </label>
         </div>
       </div>
@@ -120,7 +126,7 @@ export default function ImportExportPage() {
       {/* Info */}
       <div className="mt-6 bg-yellow-50 border border-yellow-200 rounded-xl p-4">
         <p className="text-sm text-yellow-800">
-          <strong>Catatan:</strong> Data disimpan di browser (localStorage). Jika Anda menghapus data browser atau menggunakan browser berbeda, data akan hilang. Gunakan fitur Export untuk backup data secara berkala.
+          <strong>Catatan:</strong> Data disimpan di browser (localStorage). Jika Anda menghapus data browser atau menggunakan browser berbeda, data akan hilang. Gunakan Unduh Backup JSON secara berkala. Backup ini bukan sinkronisasi akun atau penyimpanan server.
         </p>
       </div>
     </div>

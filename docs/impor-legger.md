@@ -17,3 +17,11 @@ Final values use existing `Nilai` with null TP, null components, null descriptio
 XLSX is capped at 5 MB compressed, 24 MB declared ZIP expansion, 256 ZIP entries, 2,000 students. Encrypted/invalid archives, formulas, error cells, inconsistent totals, invalid identifiers and out-of-range marks fail closed. Missing numeric NISN leading zeros are never guessed. One sheet required. All 18 subject mappings must be unique and explicit.
 
 All student rows must match unique NISN in the account-bound madrasah and chosen class; NIS/name/JK are cross-checked. No student creation or name-based guessing. Every conflict blocks the complete batch. Identical existing final-only rows are skipped. Storage failures are surfaced; no partial per-row writes.
+
+## Kejelasan menu Excel vs backup JSON (25 Desember 2026)
+
+- Menu **Impor Excel RDM** (`/impor-legger`, kelompok Penilaian) khusus nilai akhir Legger XLSX. Pemilih berkas terlihat sebelum pengikatan tetapi nonaktif sampai persetujuan dan pemeriksaan kepemilikan berhasil. Guard preview/simpan tetap berlaku.
+- Menu **Backup/Pulihkan JSON** (`/import-export`, kelompok Sistem) mencadangkan data lokal yang didukung dan memulihkan JSON aplikasi, bukan impor Excel. Pemulihan memperlihatkan konfirmasi penimpaan dan peringatan bahwa kepemilikan akun/madrasah tidak diperiksa. Ini tidak mengubah model penyimpanan atau menjadikannya multi-tenant aman.
+- Tidak ditemukan route/alias `/import-legger`; URL yang digunakan aplikasi adalah `/impor-legger`.
+- Cek browser publik sebelum perubahan: dua kartu JSON tampil; heading y=32 dan scrollY=0 sesudah navigasi lewat sidebar maupun tautan halaman. Gejala halaman kosong tidak terulang, jadi tidak ditambahkan perubahan scroll global/spekulatif.
+- Uji menu desktop/mobile: `PLAYWRIGHT_CORE=/path/to/playwright-core node tests/menu-browser.cjs`; gunakan `QA_BASE=https://subariyanto.github.io/raport-digital-kbc` untuk smoke publik. Seluruh konteks baru dengan identitas sintetis; request lintas origin diblokir. Menguji heading ketika navigasi dari posisi tergulir, guard pemilih Excel, unduh JSON, dan pembatalan konfirmasi restore tanpa menulis nilai.

@@ -19,6 +19,7 @@ export default function PageClient() {
   async function readFile(file?: File) {
     invalidate(); setLegger(null);
     if (!file) return;
+    if (!bound || !hasImportOwnership()) { setError("Ikat akun & madrasah sebelum memilih berkas Excel."); return; }
     setReading(true);
     try {
       if (!/\.xlsx$/i.test(file.name) || file.size > MAX_LEGGER_BYTES) throw new Error("Pilih XLSX maksimal 5 MB.");
@@ -27,11 +28,19 @@ export default function PageClient() {
     } catch (e) { setError((e as Error).message); } finally { setReading(false); }
   }
   return <div className="max-w-6xl space-y-5">
-    <h1 className="text-2xl font-bold">Impor Legger RDM Kemenag (MA)</h1>
+    <h1 className="text-2xl font-bold">Impor Excel RDM</h1>
+    <p className="text-sm text-gray-600">Masukkan nilai akhir dari Legger RDM Kemenag (MA) berformat Excel (.xlsx). Ini bukan pemulihan backup JSON.</p>
+    <section className="border rounded-xl bg-white p-4 space-y-3">
+      <h2 className="font-bold">Pilih berkas Excel nilai</h2>
+      <label className="block font-semibold">Berkas Legger XLSX <input aria-label="Berkas Legger XLSX" aria-describedby="excel-file-help" type="file" accept=".xlsx" disabled={!bound || reading} className="block mt-2 max-w-full text-sm disabled:opacity-60" onChange={e => { void readFile(e.target.files?.[0]); e.target.value = ""; }} /></label>
+      <p id="excel-file-help" className="text-sm text-gray-600">{bound ? "Pilih berkas .xlsx maksimal 5 MB, lalu isi pemetaan dan periksa pratinjau. Nilai belum disimpan saat berkas dipilih." : "Pemilih berkas belum aktif. Centang konfirmasi kepemilikan data di bawah, lalu klik Ikat akun & madrasah. Jika pengikatan ditolak, periksa akun dan Data Madrasah."}</p>
+      {reading && <p>Memeriksa berkas…</p>}
+      <Link href="/import-export" className="inline-flex min-h-[44px] items-center rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">Backup/Pulihkan JSON</Link>
+    </section>
     <section className="bg-amber-50 border border-amber-300 p-4 rounded-xl space-y-2 text-sm">
       <h2 className="font-bold">Panduan & batasan penting</h2>
       <p>Impor nilai akhir saja ke model Nilai yang dibaca Buku Induk. Tidak membuat siswa, komponen formatif/sumatif/proyek, TP, predikat atau deskripsi. Nilai kosong tetap kosong, bukan nol. Jumlah hanya divalidasi, tidak disimpan sebagai mapel.</p>
-      <p>Aplikasi ini menyimpan data akademik di localStorage browser, bukan database akun/Supabase. Ikatan akun di bawah adalah pengaman lokal, BUKAN otorisasi server/RLS. Jangan memakai browser bersama untuk madrasah berbeda. Impor tidak mengunggah berkas dan tidak menyinkronkan nilai ke perangkat lain. Cadangkan data terlebih dahulu melalui <Link className="underline" href="/import-export">Import/Export</Link>.</p>
+      <p>Aplikasi ini menyimpan data akademik di localStorage browser, bukan database akun/Supabase. Ikatan akun di bawah adalah pengaman lokal, BUKAN otorisasi server/RLS. Jangan memakai browser bersama untuk madrasah berbeda. Impor tidak mengunggah berkas dan tidak menyinkronkan nilai ke perangkat lain. Cadangkan data terlebih dahulu melalui <Link className="underline" href="/import-export">Backup/Pulihkan JSON</Link>.</p>
       <p>Format: satu sheet XLSX ≤5 MB, ≤2.000 siswa. Metadata baris 2/3, header baris 6/7, A:E No/NIS/NISN/Nama/JK, F:W 18 mapel (termasuk QH/AA/FIK/SKI di bawah PAI), X Jumlah. Semua formula ditolak termasuk total: gunakan salinan Paste Values. NISN harus 10 digit; nol depan dipertahankan dari teks/format Excel, tidak ditebak.</p>
       <p>1. Siapkan master siswa, kelas MA dan 18 mapel. 2. Ikat kepemilikan data browser. 3. Pilih berkas, petakan TA/semester/kelas dan setiap mapel secara eksplisit. 4. Periksa semua identitas, nilai dan konflik, lalu konfirmasi. Tidak ada penimpaan otomatis; satu konflik membatalkan seluruh batch. Impor ulang nilai identik dilewati. Buku Induk existing menampilkan rata-rata per mapel lintas periode, bukan rincian semester.</p>
     </section>
@@ -42,13 +51,8 @@ export default function PageClient() {
       <p>Nama madrasah akun harus sama dengan Data Madrasah. Ikatan tidak memindahkan atau mengubah nilai existing.</p>
       <label className="block"><input type="checkbox" checked={ownerConsent} onChange={e => setOwnerConsent(e.target.checked)} /> Saya memastikan semua data akademik pada browser ini milik akun dan madrasah saya.</label>
       <button className="btn-primary" disabled={!ownerConsent} onClick={() => { try { bindImportOwnership(); setBound(true); setError(""); } catch (e) { setError((e as Error).message); } }}>Ikat akun & madrasah</button>
-      <div>
-        <Link href="/import-export" className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg border border-emerald-700 bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 sm:w-auto">Import/Export</Link>
-      </div>
     </section> : <>
       <section className="border rounded-xl bg-white p-4 space-y-3">
-        <label className="block font-semibold">Berkas Legger XLSX <input aria-label="Berkas Legger XLSX" type="file" accept=".xlsx" disabled={reading} className="block mt-2" onChange={e => { void readFile(e.target.files?.[0]); e.target.value = ""; }} /></label>
-        {reading && <p>Memeriksa berkas…</p>}
         {legger && <><h2 className="font-bold">Metadata sumber (tidak otomatis menjadi target)</h2><p>Sheet: {legger.sheet}; {legger.rows.length} siswa.</p>{legger.metadata.map((s, i) => <p key={i}>Baris {i + 2}: {s || "(kosong)"}</p>)}</>}
         <div className="grid sm:grid-cols-3 gap-3">
           <label>Tahun pelajaran<input aria-label="Tahun pelajaran" className="block border rounded p-2 w-full" placeholder="2025/2026" value={mapping.tahun} onChange={e => change({ tahun: e.target.value, kelasId: "" })} /></label>
