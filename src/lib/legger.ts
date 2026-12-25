@@ -1,6 +1,8 @@
 import * as XLSX from "xlsx";
 import type { Kelas, MataPelajaran, Nilai, Siswa } from "./types";
 
+import { studentIssues } from "./legger-students";
+
 export const MAX_LEGGER_BYTES = 5 * 1024 * 1024;
 export type LeggerRow = { row: number; nis: string; nisn: string; nama: string; jk: string; scores: (number | null)[]; jumlah: number | null };
 export type Legger = { sheet: string; metadata: string[]; headers: string[]; rows: LeggerRow[] };
@@ -97,9 +99,8 @@ export function planLegger(legger: Legger, mapping: Mapping, siswa: Siswa[], kel
   for (const row of legger.rows) {
     const matches = siswa.filter(s => s.madrasah_id === mapping.madrasahId && s.nisn === row.nisn);
     const student = matches[0];
-    if (matches.length !== 1 || student.kelas_id !== mapping.kelasId || norm(student.nama) !== norm(row.nama) || student.jenis_kelamin !== row.jk || (row.nis && row.nis !== student.nis)) {
-      errors.push(`Baris ${row.row}: NISN tidak unik/cocok dengan identitas dan kelas siswa madrasah ini.`); continue;
-    }
+    const issues = studentIssues(row, mapping, siswa);
+    if (issues.length) { errors.push(...issues.map(issue => `Baris ${row.row}: ${issue}`)); continue; }
     row.scores.forEach((value, i) => {
       if (value === null) { blanks++; return; }
       const found = existing.filter(n => n.siswa_id === student.id && n.mapel_id === mapping.mapelIds[i] && n.semester === mapping.semester && n.tahun_pelajaran === mapping.tahun);

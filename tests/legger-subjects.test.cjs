@@ -1,3 +1,4 @@
+require('./register-ts.cjs');
 const {test}=require('node:test');const assert=require('node:assert/strict');const fs=require('fs');const ts=require('typescript');const Module=require('module');
 function load(name,mocks={}){const file=require('path').resolve('src/lib/'+name+'.ts');const m=new Module(file,module);m.filename=file;m.paths=module.paths;const original=m.require.bind(m);m.require=p=>mocks[p]||original(p);m._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,file);return m.exports;}
 const helpers=load('legger-subjects');let all=[],writes=0,user={id:'u',tier:'full',msd:'MA Test'},school={id:'m',nama:'MA Test'};const storage=new Map();global.localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)};global.crypto=require('crypto').webcrypto;

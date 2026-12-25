@@ -1,3 +1,4 @@
+import { studentPreparation, studentPreparationSignature, newLeggerStudent } from "./legger-students";
 import { Auth } from "./auth";
 import { demoStore, isTrialLockedExternal } from "./demo-store";
 import { Legger, Mapping, planLegger } from "./legger";
@@ -74,4 +75,20 @@ export function saveImport(legger: Legger, mapping: Mapping, expected: string) {
 }
 export function previewSignature(plan: ReturnType<typeof planLegger>) {
   return JSON.stringify({ ...plan, additions: plan.additions.map(n => ({ ...n, created_at: undefined, updated_at: undefined })) });
+}
+
+export function previewLeggerStudents(legger: Legger, mapping: Mapping) {
+  if (!hasImportOwnership() || mapping.madrasahId !== demoStore.getMadrasah().id) throw new Error("Kepemilikan data tidak sesuai.");
+  return studentPreparation(legger, mapping, demoStore.getSiswa(), demoStore.getKelas());
+}
+export function prepareLeggerStudents(legger: Legger, mapping: Mapping, expected: string, consent: boolean) {
+  if (!consent) throw new Error("Konfirmasi target dan persiapan siswa diperlukan.");
+  const plan = previewLeggerStudents(legger, mapping);
+  if (studentPreparationSignature(plan) !== expected) throw new Error("Master/target berubah; buka ulang persiapan siswa dan tinjau kembali.");
+  if (plan.errors.length) throw new Error(plan.errors.join(" "));
+  if (plan.rows.some(r => r.action === "blocked")) throw new Error("Identitas bermasalah; perbaiki di Data Siswa atau sumber, lalu tinjau ulang. Tidak ada siswa dibuat.");
+  const target = demoStore.getKelas().find(k => k.id === mapping.kelasId)!;
+  const additions = plan.rows.filter(r => r.action === "create").map(r => newLeggerStudent(r.row, mapping, target));
+  if (additions.length && !demoStore.setSiswa([...demoStore.getSiswa(), ...additions])) throw new Error("Penyimpanan siswa ditolak.");
+  return additions.length;
 }

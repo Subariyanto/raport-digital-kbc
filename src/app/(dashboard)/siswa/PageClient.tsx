@@ -54,7 +54,7 @@ export default function SiswaPage() {
       demoStore.setSiswa(updated as Siswa[]);
       toast.success("Siswa berhasil diupdate");
     } else {
-      list.push({ ...formForSave, id: demoStore.generateId(), status: "aktif" as const, foto_url: null, nama_wali: form.nama_wali || null, madrasah_id: "11111111-1111-1111-1111-111111111111", created_at: "", updated_at: "" } as Siswa);
+      list.push({ ...formForSave, id: demoStore.generateId(), status: "aktif" as const, foto_url: null, nama_wali: form.nama_wali || null, madrasah_id: demoStore.getMadrasah().id, created_at: "", updated_at: "" } as Siswa);
       demoStore.setSiswa(list);
       toast.success("Siswa berhasil ditambahkan");
     }
