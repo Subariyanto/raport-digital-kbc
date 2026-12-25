@@ -1,3 +1,0 @@
-source=1a8b041
-feature=scoped-ma-subject-preparation
-preserved_worktree_ui=true
