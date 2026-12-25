@@ -2,6 +2,23 @@ import { Auth } from "./auth";
 import { demoStore, isTrialLockedExternal } from "./demo-store";
 import { Legger, Mapping, planLegger } from "./legger";
 
+import { preparationSignature, subjectPreparation } from "./legger-subjects";
+
+// Master preparation is separate from grades and always rechecks ownership + reviewed plan.
+export function prepareLeggerSubjects(names: string[], madrasahId: string, expected: string, consent: boolean) {
+  if (!consent || !hasImportOwnership() || madrasahId !== demoStore.getMadrasah().id) throw new Error("Konfirmasi dan kepemilikan data diperlukan.");
+  if (names.length !== 18) throw new Error("Tinjau 18 nama mapel terlebih dahulu.");
+  const all = demoStore.getMapel();
+  const plan = subjectPreparation(names, all, madrasahId);
+  if (preparationSignature(plan) !== expected) throw new Error("Master mapel berubah. Buka ulang persiapan dan tinjau kembali.");
+  if (plan.some(p => p.action === "review")) throw new Error("Nama mapel kosong/berulang. Perbaiki nama atau petakan manual.");
+  const now = new Date().toISOString();
+  const additions = plan.filter(p => p.action === "create").map(p => ({ id: crypto.randomUUID(), nama: p.name, kelompok: null, jenjang: "MA", madrasah_id: madrasahId, created_at: now, updated_at: now }));
+  if (additions.length && !demoStore.setMapel([...all, ...additions])) throw new Error("Penyimpanan master mapel ditolak.");
+  const updated = subjectPreparation(names, [...all, ...additions], madrasahId);
+  return { created: additions.length, ids: updated.map(p => p.action === "reuse" ? p.matches[0].id : "") };
+}
+
 const OWNER_KEY = "rdm_legger_owner_v1";
 export function importIdentity() {
   const user = Auth.current();

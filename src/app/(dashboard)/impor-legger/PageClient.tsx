@@ -3,12 +3,16 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { demoStore } from "@/lib/demo-store";
 import { Legger, Mapping, ImportPreview, MAX_LEGGER_BYTES, parseLegger } from "@/lib/legger";
-import { bindImportOwnership, hasImportOwnership, importOwnershipDiagnostics, previewImport, previewSignature, saveImport } from "@/lib/legger-store";
+import { bindImportOwnership, hasImportOwnership, importOwnershipDiagnostics, previewImport, previewSignature, saveImport, prepareLeggerSubjects } from "@/lib/legger-store";
+
+import { preparationSignature, subjectPreparation } from "@/lib/legger-subjects";
 
 export default function PageClient() {
   const [bound, setBound] = useState(false), [ownerConsent, setOwnerConsent] = useState(false);
   const [error, setError] = useState(""), [message, setMessage] = useState("");
   const [legger, setLegger] = useState<Legger | null>(null), [preview, setPreview] = useState<ImportPreview | null>(null);
+  const [prepareNames, setPrepareNames] = useState<string[] | null>(null), [prepareConsent, setPrepareConsent] = useState(false);
+  const [masterVersion, setMasterVersion] = useState(0);
   const [confirmed, setConfirmed] = useState(false), [reading, setReading] = useState(false);
   const [mapping, setMapping] = useState<Mapping>({ madrasahId: "", kelasId: "", tahun: "", semester: 0, mapelIds: Array(18).fill("") });
   const [identity, setIdentity] = useState<ReturnType<typeof importOwnershipDiagnostics> | null>(null);
@@ -20,11 +24,14 @@ export default function PageClient() {
     } catch (e) { setError((e as Error).message); }
   }, []);
   const classes = demoStore.getKelas().filter(k => k.madrasah_id === mapping.madrasahId && k.jenjang === "MA");
-  const subjects = demoStore.getMapel().filter(m => m.madrasah_id === mapping.madrasahId && (!m.jenjang || m.jenjang === "MA"));
+  const allSubjects = demoStore.getMapel();
+  const subjects = allSubjects.filter(m => m.madrasah_id === mapping.madrasahId && (!m.jenjang || m.jenjang === "MA"));
+  const targetClasses = classes.filter(k => k.tahun_pelajaran === mapping.tahun && k.semester === mapping.semester);
+  const preparation = prepareNames ? subjectPreparation(prepareNames, allSubjects, mapping.madrasahId) : [];
   function invalidate() { setPreview(null); setConfirmed(false); setMessage(""); setError(""); }
   function change(patch: Partial<Mapping>) { invalidate(); setMapping(m => ({ ...m, ...patch })); }
   async function readFile(file?: File) {
-    invalidate(); setLegger(null);
+    invalidate(); setLegger(null); setPrepareNames(null); setPrepareConsent(false);
     if (!file) return;
     setReading(true);
     try {
@@ -47,7 +54,7 @@ export default function PageClient() {
       <p>Impor nilai akhir saja ke model Nilai yang dibaca Buku Induk. Tidak membuat siswa, komponen formatif/sumatif/proyek, TP, predikat atau deskripsi. Nilai kosong tetap kosong, bukan nol. Jumlah hanya divalidasi, tidak disimpan sebagai mapel.</p>
       <p>Aplikasi ini menyimpan data akademik di localStorage browser, bukan database akun/Supabase. Ikatan akun di bawah adalah pengaman lokal, BUKAN otorisasi server/RLS. Jangan memakai browser bersama untuk madrasah berbeda. Impor tidak mengunggah berkas dan tidak menyinkronkan nilai ke perangkat lain.</p>
       <p>Format: satu sheet XLSX ≤5 MB, ≤2.000 siswa. Metadata baris 2/3, header baris 6/7, A:E No/NIS/NISN/Nama/JK, F:W 18 mapel (termasuk QH/AA/FIK/SKI di bawah PAI), X Jumlah. Semua formula ditolak termasuk total: gunakan salinan Paste Values. NISN harus 10 digit; nol depan dipertahankan dari teks/format Excel, tidak ditebak.</p>
-      <p>1. Siapkan master siswa, kelas MA dan 18 mapel. 2. Pilih berkas dan periksa hasil baca lokal. 3. Ikat kepemilikan data browser, lalu petakan TA/semester/kelas dan setiap mapel secara eksplisit. 4. Periksa semua identitas, nilai dan konflik, lalu konfirmasi. Tidak ada penimpaan otomatis; satu konflik membatalkan seluruh batch. Impor ulang nilai identik dilewati. Buku Induk existing menampilkan rata-rata per mapel lintas periode, bukan rincian semester.</p>
+      <p>1. Siapkan master siswa dan kelas MA; mapel dapat disiapkan dari header setelah ditinjau dan dikonfirmasi. 2. Pilih berkas dan periksa hasil baca lokal. 3. Ikat kepemilikan data browser, lalu petakan TA/semester/kelas dan setiap mapel secara eksplisit. 4. Periksa semua identitas, nilai dan konflik, lalu konfirmasi. Tidak ada penimpaan otomatis; satu konflik membatalkan seluruh batch. Impor ulang nilai identik dilewati. Buku Induk existing menampilkan rata-rata per mapel lintas periode, bukan rincian semester.</p>
     </section>
     {error && <p role="alert" className="p-3 bg-red-50 text-red-800 rounded">{error}</p>}
     {message && <p role="status" className="p-3 bg-green-50 text-green-800 rounded">{message}</p>}
@@ -80,9 +87,28 @@ export default function PageClient() {
         <div className="grid sm:grid-cols-3 gap-3">
           <label>Tahun pelajaran<input aria-label="Tahun pelajaran" className="block border rounded p-2 w-full" placeholder="2025/2026" value={mapping.tahun} onChange={e => change({ tahun: e.target.value, kelasId: "" })} /></label>
           <label>Semester<select aria-label="Semester" className="block border rounded p-2 w-full" value={mapping.semester} onChange={e => change({ semester: Number(e.target.value), kelasId: "" })}><option value={0}>Pilih semester</option><option value={1}>1 / Ganjil</option><option value={2}>2 / Genap</option></select></label>
-          <label>Kelas MA<select aria-label="Kelas MA" className="block border rounded p-2 w-full" value={mapping.kelasId} onChange={e => change({ kelasId: e.target.value })}><option value="">Pilih kelas</option>{classes.filter(k => k.tahun_pelajaran === mapping.tahun && k.semester === mapping.semester).map(k => <option value={k.id} key={k.id}>{k.nama_rombel}</option>)}</select></label>
+          <label>Kelas MA<select aria-label="Kelas MA" className="block border rounded p-2 w-full" value={mapping.kelasId} onChange={e => change({ kelasId: e.target.value })}><option value="">Pilih kelas</option>{targetClasses.map(k => <option value={k.id} key={k.id}>{k.nama_rombel}</option>)}</select></label>
         </div>
-        {legger && <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">{legger.headers.map((header, i) => <label className="text-sm" key={i}>{String.fromCharCode(70 + i)} — {header}<select aria-label={`Mapel ${i + 1}`} className="block border rounded p-2 w-full" value={mapping.mapelIds[i]} onChange={e => { const ids = [...mapping.mapelIds]; ids[i] = e.target.value; change({ mapelIds: ids }); }}><option value="">Petakan mapel…</option>{subjects.map(m => <option key={m.id} value={m.id}>{m.nama}</option>)}</select></label>)}</div>}
+        <div className="rounded-lg bg-slate-50 border p-3 text-sm space-y-2" aria-label="Diagnostik master target" data-master-version={masterVersion}>
+          <p>Master mapel: {allSubjects.length} total di browser; {subjects.length} tersedia untuk madrasah ini / MA; {allSubjects.filter(m => m.madrasah_id !== mapping.madrasahId).length} milik madrasah lain tidak ditampilkan; {allSubjects.filter(m => m.madrasah_id === mapping.madrasahId && m.jenjang && m.jenjang !== "MA").length} jenjang lain tidak ditampilkan.</p>
+          {!subjects.length && <p className="font-semibold">Pilihan mapel kosong karena belum ada master yang sesuai. Baca berkas, lalu siapkan mapel dari header di bawah, atau buka <Link className="underline text-blue-700" href="/mata-pelajaran">Mata Pelajaran</Link>.</p>}
+          <p>Kelas MA madrasah ini: {classes.length}; sesuai TA dan semester pilihan: {targetClasses.length}.</p>
+          {!targetClasses.length && <p>Pilih TA/semester persis seperti master kelas. Jika belum ada, buka <Link className="underline text-blue-700" href="/kelas">Data Kelas</Link>, buat kelas berjenjang MA dengan TA/semester yang sama, lalu kembali / muat ulang halaman ini. Periksa <Link className="underline text-blue-700" href="/siswa">Data Siswa</Link> agar siswa sudah terdaftar pada kelas tersebut. Impor tidak membuat atau memindahkan siswa.</p>}
+          <p>Jika data terlihat ada tetapi terhitung sebagai madrasah/jenjang lain, jangan ubah ID atau mengambil data tersebut. Periksa Data Madrasah dan cadangan dengan pengelola. Halaman ini tidak memigrasikan kepemilikan.</p>
+        </div>
+        {legger && <div className="border rounded-lg p-3 space-y-3">
+          <button type="button" className="min-h-[44px] rounded-lg border border-blue-700 px-3 py-2 text-blue-800 font-semibold" onClick={() => { setPrepareNames([...legger.headers]); setPrepareConsent(false); invalidate(); }}>Siapkan mapel dari header Legger</button>
+          <p className="text-sm">Tidak menebak kepanjangan/alias seperti QH. Nama yang sama persis (abaikan kapital/spasi) digunakan ulang hanya jika unik. Mapel ambigu harus dipilih manual. Tidak mengubah nilai, kelas atau siswa.</p>
+          {prepareNames && <div className="space-y-3" aria-label="Tinjau persiapan mapel">
+            <h3 className="font-bold">Tinjau nama master MA sebelum menyimpan</h3>
+            <p className="text-sm">Target: {identity?.localName} (ID: {mapping.madrasahId}), jenjang MA. Master tidak memiliki kolom kode terpisah: singkatan pada header dipertahankan sebagai nama, bukan ditebak. Ubah nama di bawah hanya setelah memeriksa maknanya. Perubahan nama menghapus persetujuan.</p>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{preparation.map((p, i) => <label className="text-sm min-w-0" key={i}>{String.fromCharCode(70 + i)} — sumber: {legger.headers[i]}<input aria-label={`Nama master ${i + 1}`} className="block border rounded p-2 w-full" value={prepareNames[i]} onChange={e => { const next = [...prepareNames]; next[i] = e.target.value; setPrepareNames(next); setPrepareConsent(false); }} /><span>{p.action === "create" ? "Buat baru (MA)" : p.action === "reuse" ? `Gunakan existing: ${p.matches[0].nama} (${p.matches[0].id})` : p.action === "ambiguous" ? `${p.matches.length} existing cocok — tidak dibuat, pilih manual di pemetaan` : "Nama kosong/berulang — perbaiki dahulu"}</span></label>)}</div>
+            <p>{preparation.filter(p => p.action === "create").length} baru; {preparation.filter(p => p.action === "reuse").length} digunakan ulang; {preparation.filter(p => p.action === "ambiguous").length} ambigu.</p>
+            <label className="block text-sm"><input type="checkbox" checked={prepareConsent} onChange={e => setPrepareConsent(e.target.checked)} /> Saya telah meninjau nama dan target madrasah; setujui pembuatan mapel MA baru yang tercantum dan pemetaan unik, tanpa mengubah data existing.</label>
+            <button type="button" className="min-h-[44px] rounded-lg bg-blue-700 px-4 py-2 text-white font-semibold disabled:bg-gray-200 disabled:text-gray-500" disabled={!prepareConsent || preparation.some(p => p.action === "review")} onClick={() => { try { const result = prepareLeggerSubjects(prepareNames, mapping.madrasahId, preparationSignature(preparation), prepareConsent); invalidate(); setMapping(m => ({ ...m, mapelIds: result.ids })); setPrepareNames(null); setPrepareConsent(false); setMasterVersion(v => v + 1); setMessage(`${result.created} mapel MA dibuat; ${result.ids.filter(Boolean).length} pemetaan unik terisi. Tinjau semua pemetaan; yang ambigu tetap harus dipilih manual. Belum ada nilai disimpan.`); } catch (e) { setError((e as Error).message); setPrepareConsent(false); setMasterVersion(v => v + 1); } }}>Konfirmasi persiapan mapel</button>
+          </div>}
+        </div>}
+        {legger && <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">{legger.headers.map((header, i) => <label className="text-sm" key={i}>{String.fromCharCode(70 + i)} — {header}<select aria-label={`Mapel ${i + 1}`} className="block border rounded p-2 w-full" value={mapping.mapelIds[i]} onChange={e => { const ids = [...mapping.mapelIds]; ids[i] = e.target.value; change({ mapelIds: ids }); }}><option value="">Petakan mapel…</option>{subjects.map(m => <option key={m.id} value={m.id}>{m.nama}{subjects.filter(s => s.nama.trim().replace(/\s+/g, " ").toLowerCase() === m.nama.trim().replace(/\s+/g, " ").toLowerCase()).length > 1 ? ` — ID ${m.id}` : ""}</option>)}</select></label>)}</div>}
         <button disabled={!legger || reading} className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-blue-700 px-4 py-2 font-semibold text-white hover:bg-blue-800 disabled:bg-gray-200 disabled:text-gray-500 disabled:cursor-not-allowed" onClick={() => { try { invalidate(); setPreview(previewImport(legger!, mapping)); } catch (e) { setError((e as Error).message); } }}>Buat pratinjau</button>
       </section>
       {preview && legger && <section className="border rounded-xl bg-white p-4 space-y-3">

@@ -9,7 +9,7 @@ const storage = new Map();
 global.localStorage = {getItem: k => storage.get(k) || null, setItem: (k,v) => storage.set(k,v)};
 const mod = new Module(file,module); mod.filename=file; mod.paths=module.paths;
 const original=mod.require.bind(mod);
-mod.require=p=>p==='./auth'?{Auth:{current:()=>user}}:p==='./demo-store'?{isTrialLockedExternal:()=>false,demoStore:{getMadrasah:()=>madrasah,getSiswa:()=>[],getKelas:()=>[],getMapel:()=>[],getNilai:()=>values,setNilai:v=>{writes++;values=v;return true}}}:p==='./legger'?{planLegger:()=>({errors:[],additions:[{id:'synthetic'}]})}:original(p);
+mod.require=p=>p==='./legger-subjects'?{}:p==='./auth'?{Auth:{current:()=>user}}:p==='./demo-store'?{isTrialLockedExternal:()=>false,demoStore:{getMadrasah:()=>madrasah,getSiswa:()=>[],getKelas:()=>[],getMapel:()=>[],getNilai:()=>values,setNilai:v=>{writes++;values=v;return true}}}:p==='./legger'?{planLegger:()=>({errors:[],additions:[{id:'synthetic'}]})}:original(p);
 mod._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText,file);
 const api=mod.exports;
 function reset(){storage.clear();user={id:'a',tier:'full',msd:' MA  Sintetis '};madrasah={id:'m',nama:'ma sintetis'};writes=0;values=[];}
