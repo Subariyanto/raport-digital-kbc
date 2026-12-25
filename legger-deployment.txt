@@ -1,3 +1,3 @@
-source=dd6e5cd
-feature=impor-legger
-preserved_worktree=true
+source=1a8b041
+feature=scoped-ma-subject-preparation
+preserved_worktree_ui=true
