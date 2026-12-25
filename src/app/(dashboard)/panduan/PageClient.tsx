@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
   BookOpenCheck,
   Home,
@@ -441,6 +442,10 @@ export default function PanduanClient() {
 
   return (
     <div>
+      <div className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm">
+        <Link href="/impor-legger" className="font-bold underline">Panduan Impor Legger RDM Kemenag (MA)</Link>
+        <p>Impor XLSX nilai akhir F:W dengan pemetaan TA/semester/kelas/mapel, pencocokan NISN, pratinjau dan konfirmasi. Formula ditolak; konflik tidak ditimpa. Data hanya tersimpan di browser, bukan sinkronisasi database akun. Baca batasan lengkap sebelum mengimpor dan cadangkan data terlebih dahulu.</p>
+      </div>
       <h1 className="text-2xl font-bold text-gray-800 mb-2 flex items-center gap-2">
         <BookOpenCheck size={24} className="text-primary-700" />
         Panduan Penggunaan Aplikasi

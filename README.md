@@ -132,3 +132,13 @@ raport-digital-kbc/
 - Generator deskripsi menggunakan template berbasis nilai (tinggi/sedang/rendah) dengan variabel TP, dimensi profil lulusan, dan Panca Cinta
 - Deskripsi bisa diedit manual sebelum dikunci
 - Setelah dikunci, hanya admin/kepala madrasah yang bisa membuka kembali
+
+## Impor Legger RDM Kemenag (MA)
+
+Menu **Penilaian → Impor Legger RDM** (`/impor-legger`) mengimpor **nilai akhir** ke `Nilai.nilai_akhir`, dibaca Buku Induk existing. Komponen asesmen, TP, predikat dan deskripsi tidak direkayasa. Format satu sheet XLSX ≤5 MB / 2.000 siswa: metadata baris 2/3; header baris 6/7; A:E No, NIS, NISN, Nama, JK; F:W 18 mapel; X Jumlah. Formula (termasuk total) ditolak: gunakan salinan Paste Values. NISN teks/format Excel dipertahankan; NISN numerik yang sudah kehilangan nol tidak ditebak.
+
+Petakan TA, semester, kelas MA dan seluruh mapel secara eksplisit. Master kelas harus sesuai periode target. Pencocokan NISN unik dibatasi madrasah dan diverifikasi kelas, nama, NIS serta JK. Pratinjau seluruh siswa/nilai, kemudian konfirmasi. Nilai identik dilewati; konflik/komponen existing menghentikan seluruh batch, tanpa penimpaan. Data berubah setelah pratinjau harus dipratinjau ulang. Kosong bukan nol.
+
+**Batas arsitektur aktual:** data akademik existing memakai `rdm_*` localStorage global browser, bukan tabel Supabase/RLS. Importer menambahkan ikatan lokal akun+madrasah, mengharuskan nama madrasah akun cocok, dan memblokir akun lain; ini **bukan keamanan multi-tenant server**. Jangan berbagi profil browser antar madrasah. Tidak ada upload XLSX, sinkronisasi lintas perangkat, atau migrasi data otomatis. Backup melalui Import/Export terlebih dahulu. Buku Induk masih merata-ratakan nilai per mapel lintas periode. Perubahan nilai final melalui Input Nilai existing dapat menghitung ulang komponen; jangan gunakan formulir komponen untuk mengubah hasil Legger.
+
+Tes sintetis: `node --test tests/legger.test.cjs`. Tidak memakai data siswa/akun produksi.
