@@ -46,7 +46,7 @@ export default function KelasPage() {
       demoStore.setKelas(updated);
       toast.success("Kelas berhasil diupdate");
     } else {
-      list.push({ ...form, id: demoStore.generateId(), tingkat: Number(form.tingkat), semester: Number(form.semester), wali_kelas_id: form.wali_kelas_id || null, madrasah_id: "11111111-1111-1111-1111-111111111111", created_at: "", updated_at: "" });
+      list.push({ ...form, id: demoStore.generateId(), tingkat: Number(form.tingkat), semester: Number(form.semester), wali_kelas_id: form.wali_kelas_id || null, madrasah_id: demoStore.getMadrasah().id, created_at: "", updated_at: "" });
       demoStore.setKelas(list);
       toast.success("Kelas berhasil ditambahkan");
     }

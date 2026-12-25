@@ -32,7 +32,7 @@ export default function MataPelajaranPage() {
       demoStore.setMapel(updated);
       toast.success("Mata pelajaran berhasil diupdate");
     } else {
-      list.push({ ...form, id: demoStore.generateId(), madrasah_id: "11111111-1111-1111-1111-111111111111", created_at: "", updated_at: "" });
+      list.push({ ...form, id: demoStore.generateId(), madrasah_id: demoStore.getMadrasah().id, created_at: "", updated_at: "" });
       demoStore.setMapel(list);
       toast.success("Mata pelajaran berhasil ditambahkan");
     }
